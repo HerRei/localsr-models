@@ -1,9 +1,10 @@
-# LocalSR Photo models
+# LocalSR models
 
-**Small 4x photo upscalers that run entirely on Apple's Neural Engine, trained only on CC0 photos.**
+**Small 4x upscalers for photos, anime, and illustrations that run entirely on Apple's Neural Engine, trained on licence-clean CC0, public domain, and CC BY data.**
 
 By Hermes Reisner · **[Technical report (PDF)](report/localsr-models.pdf)** ·
-[Download (release v1)](https://github.com/HerRei/localsr-models/releases/tag/v1) ·
+[Release v2 (Anime & Illustration)](https://github.com/HerRei/localsr-models/releases/tag/v2) ·
+[Release v1 (Photo)](https://github.com/HerRei/localsr-models/releases/tag/v1) ·
 [Hugging Face](https://huggingface.co/HerRei/localsr-models) · Weights CC BY 4.0, code MIT
 
 I made these models for [LocalSR](https://github.com/HerRei/local-upscale), my free app that upscales photos and
@@ -18,20 +19,19 @@ computer.
 
 ## The models
 
-| | **Photo S** | **Photo M** |
-|---|---|---|
-| File | [`4xLocalSRPhoto_PULSE-64x8`](https://github.com/HerRei/localsr-models/releases/download/v1/4xLocalSRPhoto_PULSE-64x8.safetensors) | [`4xLocalSRPhoto_PULSE-96x12`](https://github.com/HerRei/localsr-models/releases/download/v1/4xLocalSRPhoto_PULSE-96x12.safetensors) |
-| Size | 2.5 MB, 0.62M parameters | 8.1 MB, 2.03M parameters |
-| Neural Engine (M1 Pro) | 188 ms per input megapixel | 485 ms per input megapixel |
-| Good for | everyday photos, batches | soft camera photos, single images |
-| In LocalSR (0.6.0) | the Quick preset | in the model library |
+| | **Photo S** | **Photo M** | **Anime S** | **Illustration S** |
+|---|---|---|---|---|
+| File | [`4xLocalSRPhoto_PULSE-64x8`](https://github.com/HerRei/localsr-models/releases/download/v1/4xLocalSRPhoto_PULSE-64x8.safetensors) | [`4xLocalSRPhoto_PULSE-96x12`](https://github.com/HerRei/localsr-models/releases/download/v1/4xLocalSRPhoto_PULSE-96x12.safetensors) | [`4xLocalSRAnime_PULSE-64x8`](https://github.com/HerRei/localsr-models/releases/download/v2/4xLocalSRAnime_PULSE-64x8.safetensors) | [`4xLocalSRIllustration_PULSE-64x8`](https://github.com/HerRei/localsr-models/releases/download/v2/4xLocalSRIllustration_PULSE-64x8.safetensors) |
+| Size | 2.5 MB, 0.62M parameters | 8.1 MB, 2.03M parameters | 2.5 MB, 0.62M parameters | 2.5 MB, 0.62M parameters |
+| Neural Engine (M1 Pro) | 188 ms per input megapixel | 485 ms per input megapixel | ~188 ms per input megapixel | ~188 ms per input megapixel |
+| Good for | everyday photos, batches | soft camera photos, single images | anime, cel animation, cartoons | vector art, prints, line art, flat fills |
+| In LocalSR | Quick preset (0.6.0+) | model library (0.6.0+) | 0.7.0 | 0.7.0 |
 
-The names give the scale (4x), the purpose (photos), the network (PULSE), and its size (channels x blocks). Every
-operation of the Core ML export runs on the Neural Engine. Two experimental video variants of Photo S are in the same
-release.
+The names give the scale (4x), the purpose (photos, anime, or illustration), the network (PULSE), and its size (channels x blocks). Every
+operation of the Core ML export runs on the Neural Engine. Two experimental video variants of Photo S are in release v1.
 
 Each model also comes as ONNX, in fp32 and fp16 (`_fp16`), for chaiNNer, ONNX Runtime and DirectML. The fp32 files
-match PyTorch to within 3e-6, and the fp16 files reach at least 75 dB PSNR against it.
+match PyTorch to within 3e-6, and the fp16 files reach at least 73 dB PSNR against it.
 
 ## Fast on older computers
 
@@ -84,6 +84,13 @@ operating point, so fidelity is not matched. Lower LPIPS and DISTS are better.
 Photo M is clearly better than Photo S on camera photos, because it learned the blur that real cameras leave (a
 lens-blur regime in the training degradations). That held with a second training seed. The much larger Real-ESRGAN is
 still clearly ahead by A-FINE, most of all on soft and noisy photos.
+
+## Anime S and Illustration S
+
+Both use the same 0.62M-parameter PULSE 64x8 layout as Photo S, trained on domain-specific degradations (re-encoded frames, repost chains, and scans) and blended 0.70 GAN / 0.30 L1 with phase-flattened heads.
+
+- **Anime S (`4xLocalSRAnime_PULSE-64x8`):** on the anime dev set at matched PSNR (26.66 dB), LPIPS drops from 0.429 (Photo S) to 0.334 (DISTS 0.244). In a 51-pair blind test against Photo S on held-out stills and vintage animation frames, Anime S was preferred 47/51 (92%, p < 0.0001).
+- **Illustration S (`4xLocalSRIllustration_PULSE-64x8`):** trained on 28,141 CC0/public-domain illustration tiles (Openclipart, Cleveland Museum of Art, Met Museum Open Access, PD12M art, Nina Paley, OpenGameArt). In blind tests against Photo S on held-out vector, museum print, and PD12M art tiles, Illustration S (`I3_Light`) was preferred 11/11 (plus 1 tie) and beat the low-DINO ablation 8/12 (4/4 on vector art).
 
 ## Video variants (experimental)
 
@@ -145,7 +152,7 @@ result. Check downloads against `SHA256SUMS`.
 - **The judges disagree:** A-FINE ranks Real-ESRGAN first everywhere, and on the hold-out Real-ESRGAN also has the
   lowest DISTS. LPIPS and DISTS favour these files over the models they are meant to replace. There is no rater study
   yet.
-- **Photos only:** not trained for illustrations, anime, or pixel art.
+- **Domain scope:** Photo S and Photo M are for photographs; use Anime S for cel animation/cartoons and Illustration S for flat art, prints, and linework. None of these are trained for pixel art.
 
 ## Licence and credits
 
@@ -156,7 +163,9 @@ result. Check downloads against `SHA256SUMS`.
 - **Credits:**
   - The network layout follows Philip Hofmann's [PULSE](https://huggingface.co/Phips/PULSE) specification (MIT).
     `pulse_arch.py` is an independent reimplementation, and the weights come from my own runs, not his checkpoints.
-  - The training data is Philip Hofmann's lucid-cc0-v2-hc, CC0 photographs published on pxhere.
+  - The photo training data is Philip Hofmann's lucid-cc0-v2-hc, CC0 photographs published on pxhere.
+  - Anime S (`anime-v1`, 19,179 tiles) uses CC0/PD art (Openclipart, Cleveland Museum of Art, Met Museum Open Access, Nina Paley's *Sita Sings the Blues* and *Seder-Masochism*, CC0 hand-drawn works) plus CC BY animation frames: Blender open movies *Big Buck Bunny*, *Sintel* (CC BY 3.0, Blender Foundation) and *Sprite Fright* (CC BY 4.0, Blender Studio), and the *Morevna Project* 2012 demo (CC BY 3.0, Konstantin Dmitriev and Morevna Project contributors, morevnaproject.org).
+  - Illustration S (`illus-v1`, 28,141 tiles) uses only CC0 and public-domain sources (Openclipart, Cleveland Museum of Art, Met Museum Open Access, PD12M art, Nina Paley, OpenGameArt).
   - DINOv2 (Apache-2.0) was used as a training loss only and is not part of the weights.
 
 ## Citation
